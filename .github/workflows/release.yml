@@ -1,0 +1,57 @@
+name: Windows release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag (for example v1.0.1)'
+        required: true
+        default: 'v1.0.0'
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-2022
+    env:
+      RELEASE_TAG: ${{ inputs.version || 'v1.0.0' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: 'x64'
+      - name: Install build dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
+      - name: Run unit tests
+        run: python -B -m unittest discover -s tests -v
+      - name: Build standalone executable
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name PenetratorBot PenetratorBot.py
+      - name: Check packaged runtime
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path dist/PenetratorBot.exe).Path -ArgumentList '--self-test' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Packaged runtime failed: $($p.ExitCode)" }
+      - name: Prepare release
+        shell: pwsh
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release tag' }
+          $hash = (Get-FileHash dist/PenetratorBot.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  PenetratorBot.exe" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          @'
+          Standalone Windows x64 executable. No separate Python or NumPy installation required.
+
+          Download **PenetratorBot.exe**, put it in a writable folder and run it. Use F8 to start/pause, F9 to stop, and F7 to recalibrate.
+
+          All 30 automated tests and packaged runtime smoke check must pass before publication. The underlying bot achieved 55,840 points in a user-reported live run.
+
+          The executable is unsigned. Automation may violate Rockstar Games' rules; use at your own discretion.
+          '@ | Set-Content -Encoding utf8 release-notes.md
+      - name: Publish GitHub release
+        shell: pwsh
+        run: |
+          gh release create $env:RELEASE_TAG dist/PenetratorBot.exe dist/SHA256SUMS.txt --target $env:GITHUB_SHA --title "Penetrator Bot $env:RELEASE_TAG" --notes-file release-notes.md
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

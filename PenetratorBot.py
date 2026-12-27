@@ -15,7 +15,7 @@ from screen_capture import MONITORS,grab,u
 from vision import Vision,delta,lane
 from planner import Planner
 
-BASE=Path(__file__).resolve().parent
+BASE=Path(sys.executable if getattr(sys,"frozen",False) else __file__).resolve().parent
 CONFIG=BASE/"settings.json"
 DEFAULT={"monitor":0,"rail":[638/1920,262/1080,1282/1920,906/1080],
          "lanes":5,"tap_ms":52,"move_gap_ms":68,"shot_gap_ms":235,
@@ -337,6 +337,10 @@ class App:
 
 
 if __name__=="__main__":
+    if "--self-test" in sys.argv:
+        assert int(np.array([1, 2, 3]).sum()) == 6
+        tk.Tcl().eval("info patchlevel")
+        sys.exit(0)
     root=tk.Tk()
     app=App(root)
     root.mainloop()

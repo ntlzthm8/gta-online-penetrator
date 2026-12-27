@@ -18,7 +18,11 @@ The tool captures the desktop, detects the red player and green targets using Nu
 - Focus checking and emergency stop.
 - Local numeric diagnostics only (no screenshots).
 
-## Requirements
+## Download for Windows
+
+[Latest release](https://github.com/ntlzthm8/gta-online-penetrator/releases/latest) — download `PenetratorBot.exe` (Windows x64). No separate Python installation is needed. Place it in a writable folder and run it. The executable is unsigned.
+
+## Requirements (running from source)
 
 - Windows
 - Python 3.10 or newer (including Tkinter)
