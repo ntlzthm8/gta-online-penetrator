@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+settings.json
+diagnostics_last.json
+.pytest_cache/
+*.zip
